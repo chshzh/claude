@@ -49,8 +49,15 @@ git -C <app> tag -a v<MAJOR>.<MINOR>.<PATCH> -m "Release v<MAJOR>.<MINOR>.<PATCH
 - <summary of key changes>
 - <bug fixes>"
 
-git -C <app> push origin v<MAJOR>.<MINOR>.<PATCH>
+git -C <app> push <remote> v<MAJOR>.<MINOR>.<PATCH>
 ```
+
+> **Remote name:** resolve `<remote>` with `git -C <app> remote` — don't assume `origin`
+> (e.g. `nordic-wifi-memfault`'s only remote is `chshzh`).
+>
+> **Tag scheme** for `nordic-wifi-memfault`: `v<NCS version>.<build>` (e.g. `v3.4.1.0` → `v3.4.1.1`),
+> not semver `MAJOR.MINOR.PATCH`. Pushing the tag triggers the `Release` workflow (~5 min),
+> which publishes `.elf` / `.hex` / `.signed.bin` for both boards.
 
 > For rolling/nightly releases that use GitHub Actions to overwrite `latest`, just push to main:
 > ```bash

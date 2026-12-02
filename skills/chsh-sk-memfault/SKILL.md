@@ -241,7 +241,46 @@ releases, or deploy OTA. Use them alongside the agent, not as a replacement.
 `include_logs: true` to decode a crash trace directly in the conversation —
 no separate symbol-server lookup needed once symbols are uploaded.
 
-Default project slug: `nrf-test`
+Default project slug: `nrf-test`. The MCP server currently exposes only `terraforma`
+(no `nrf-test`) — use the REST API for `nrf-test` fleet queries.
+
+### MCP hourly quota — budget calls before fan-out
+
+The Memfault MCP server enforces a **per-user hourly quota of roughly 25–30 calls**
+(observed 2026-09-25). Over the quota every call fails with
+`429 TooManyRequestsError: MCP hourly quota exceeded, retry after N seconds`
+(N was 772 s and 1701 s). There is no bypass — wait with AwaitShell (no shell id) and
+tell the user when queries resume.
+
+Per-device reports burn the quota fast (8 devices × 3–4 tools ≈ 30 calls). Before
+fanning out, count calls, tell the user the estimate, and use these savings:
+
+| Instead of | Do |
+|------------|----|
+| `device_getAttributes` per device | One `device_search` with `attribute.'<key>'` terms in the filter (e.g. `attribute.'wifi_primary_channel' > 0 AND attribute.'wifi_frequency_band' != 'none'`) — attributes come back projected per serial |
+| One `device_getTimeseries` per metric | One call per device with all keys comma-separated (battery, RSSI, SSID/BSSID, app counters together) |
+| Paging `metrics_list` every session | Reuse the terraforma keys below |
+| Hard faults per device | One `issue_search` with `devices = 'A' OR devices = 'B' ...` + `last_seen > ...`, then `issue_getTraces` per issue and count traces by `device_serial` |
+| Re-querying to double-check | Cross-check against serial-keyed results already fetched |
+
+Rules:
+- **Map every parallel result by the serial in its request**, never by response order
+  — a mis-mapped reboot list once put a watchdog reset on the wrong device.
+- A transient `401 ... after successful authentication` can occur; retry once.
+- Hard faults: count **traces**, not reboot reasons — the reboot after a hard fault
+  shows as "Software Reset" or "Hard Fault" inconsistently.
+- MCP can't download device log files; `trace_get(include_logs=true)` only returns logs
+  attached to a coredump (often empty). For heavy analysis or logs, use the REST API
+  with a user API token (not subject to the MCP quota) if the user provides one.
+
+**terraforma metric keys** (heartbeat): `wifi_ssid`, `wifi_bssid` (string; not listed as
+attribute/timeseries but returned by `device_getTimeseries`), `wifi_sta_rssi`,
+`wifi_frequency_band`, `wifi_primary_channel` (attributes), `battery_soc_pct`,
+`battery_soc_pct_drop`, `sync_memfault_failure`, `uptime_s`, `yale_app_reboot_reason`,
+`yale_bridge_status`, `yale_bridge_taking_too_long`, `yale_tcp_socket_setup_failures`,
+`MemfaultSdkMetric_UnexpectedRebootCount`. No watchdog/hardfault metric exists — use
+`device_listReboots` and issue traces. Firmware 3.2.210 does not report
+`wifi_disconnect_count` / `wifi_connected_time_ms` / `connectivity_*`.
 
 ---
 
@@ -335,6 +374,12 @@ The CI-built binary embeds the tag name directly; if the overlay omits the `v`, 
 locally built binary reports a different version than the CI artifact, causing a
 mismatch between the device's reported software version and the Memfault release.
 Always set the overlay as `CONFIG_MEMFAULT_NCS_FW_VERSION="v<tag>"` before building.
+
+### Overlay version is a placeholder — don't use it for release uploads
+The committed overlay holds a dev placeholder (e.g. `"v3.4.1.99"`), not the release
+version. For the release-version workflow (Download → B), pass the tag as an explicit
+`--software-version` override to `chsh-ag-memfault` and verify the version string
+embedded in the downloaded artifacts. Never derive the version from the overlay.
 
 ## Self-Update Policy
 

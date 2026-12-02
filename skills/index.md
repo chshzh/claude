@@ -34,7 +34,7 @@
 
 ## Infrastructure
 
-- [chsh-sk-router-control](chsh-sk-router-control/SKILL.md) — Controls wireless router for reconnection tests and network failure simulation
+- [chsh-sk-router-control](chsh-sk-router-control/SKILL.md) — Controls lab routers (RT-BE92U, EX5700, GL-BE10000) for reconnection tests, failure simulation, and AP-generated wake-traffic fixes (GL tertf ARP polling)
 - [chsh-sk-security-scan](chsh-sk-security-scan/SKILL.md) — Scans for credentials, tokens, and sensitive data before commits
 
 ## Memory / AI Tools

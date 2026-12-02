@@ -283,6 +283,8 @@ git log HEAD..@{u} --oneline   # commits on remote not in local
 ```
 If any commits exist, run `git pull --rebase` before `git push` to avoid a rejected push.
 
+**Remote name:** do not assume `origin`. Resolve it with `git remote` (or the upstream's remote via `git rev-parse --abbrev-ref @{u}`) and use that name below wherever `origin` appears. Example: `nordic-wifi-memfault`'s only remote is `chshzh`.
+
 Show the user:
 - Current branch name
 - Upstream (or "no upstream — would push to `origin/<branch>` with `-u`")
@@ -303,7 +305,7 @@ Only on explicit "Push now" approval, run:
 
 ```bash
 git push                              # if upstream is set
-git push -u origin <branch>           # if upstream is not set
+git push -u <remote> <branch>         # if upstream is not set
 ```
 
 **Never** run `git push --force`, `--force-with-lease`, or push to `main` / `master` / `develop` without an extra explicit confirmation question naming the protected branch.
